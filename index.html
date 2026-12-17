@@ -18,6 +18,48 @@ button,select,input{font:inherit}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--foam);outline-offset:2px}
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.dnav{display:none}
+.hlist{display:none}
+/* ---- phone layout ---- */
+.phone .wrap{padding:0 14px}
+.phone header{padding:14px 0 16px}
+.phone header h1{font-size:30px}
+.phone .sub{font-size:14px;margin-top:2px}
+.phone .top{display:block}
+.phone .tabs{margin-top:12px;width:100%}
+.phone .tabs button{flex:1}
+.phone .now{grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.phone .fig{padding:10px 12px;border-radius:12px}
+.phone .fig .v{font-size:24px}
+.phone .fig .k,.phone .fig .d{font-size:13px}
+.phone .cam{padding:10px 0}
+.phone .cam p{display:none}
+.phone .cam b{font-size:16px}
+.phone .dgrid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;padding-bottom:6px}
+.phone .day{flex:0 0 44%;scroll-snap-align:start;padding:10px 12px}
+.phone .day .big{font-size:20px}
+.phone .day .sm{font-size:13px}
+.phone .vb{display:grid;grid-template-columns:1fr auto;gap:10px}
+.phone .vb h2{font-size:20px}
+.phone .dnav{display:flex;grid-column:1/-1;order:3;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:2px}
+.phone .dnav button{border:0;background:none;color:var(--ink);font-size:26px;width:48px;min-height:44px;cursor:pointer}
+.phone .dnav button:disabled{opacity:.25}
+.phone .viewbar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+.phone #gnote{display:none}
+.phone .chead{margin-top:12px}
+.phone .chead h3{font-size:18px}
+.phone .key{font-size:12px}
+.phone .cw{overflow-x:hidden}
+.phone #gscroll,.phone .hours .sm{display:none}
+.phone .hlist{display:block;list-style:none;margin:0;padding:0}
+.hlist li{display:grid;grid-template-columns:3em 1.1fr 1fr 1fr;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}
+.hlist li.night{color:var(--mute)}
+.hlist .t{font-weight:700}
+.hlist .sbp{display:inline-block;padding:3px 8px;border-radius:8px;color:#10202a;font-weight:700}
+.hlist .rd{display:inline-block;width:10px;height:10px;border-radius:50%;margin-left:6px;vertical-align:middle}
+.hlist small{display:block;color:var(--mute);font-size:12px}
+.hlist .hd{font-size:12px;color:var(--mute);font-weight:600}
+.phone .settings,.phone .sources{padding:20px 0 28px}
 </style>
 </head>
 <body>
@@ -105,9 +147,10 @@ header h1{font-size:clamp(32px,5vw,50px);font-weight:800}
 <section class="viewbar">
  <div class="wrap vb">
   <h2 id="vtitle">Forecast</h2>
+  <div class="dnav" id="dnav"><button id="d-prev" aria-label="Previous day">‹</button><b id="d-name"></b><button id="d-next" aria-label="Next day">›</button></div>
   <div class="seg" role="group" aria-label="View">
-   <button id="v-table" data-v="table" aria-pressed="true">Table</button>
-   <button id="v-graph" data-v="graph" aria-pressed="false">Graph</button>
+   <button id="v-graph" data-v="graph" aria-pressed="true">Graph</button>
+   <button id="v-table" data-v="table" aria-pressed="false">Table</button>
   </div>
  </div>
 </section>
@@ -128,7 +171,7 @@ header h1{font-size:clamp(32px,5vw,50px);font-weight:800}
 .seg.sm{padding:3px}.seg.sm button{min-height:40px;padding:4px 14px}
 .chartsec .note{color:var(--mute);font-size:14px;margin:4px 0 0}
 </style>
-<section class="chartsec" id="sec-graph" hidden>
+<section class="chartsec" id="sec-graph">
  <div class="wrap">
   <p class="note" id="gnote">Values are labelled every 3 hours. Scroll sideways for all 5 days; hover or tap for any hour.</p>
   <div class="chead">
@@ -172,13 +215,14 @@ header h1{font-size:clamp(32px,5vw,50px);font-weight:800}
 .arr{display:inline-block;width:16px;text-align:center;font-weight:700}
 .tag{font-size:12px;font-weight:600;padding:1px 7px;border-radius:10px}
 </style>
-<section class="hours" id="sec-table">
+<section class="hours" id="sec-table" hidden>
  <div class="wrap">
   
   <p class="sm">Scroll sideways through all 5 days. Arrows point where the swell and wind are heading; dimmed hours are dark.</p>
   <div class="scroll" id="gscroll">
    <table class="grid" id="grid"></table>
   </div>
+  <ol class="hlist" id="hlist"></ol>
  </div>
 </section>
 
@@ -201,6 +245,8 @@ header h1{font-size:clamp(32px,5vw,50px);font-weight:800}
    <input type="range" id="f-hatzuk" min="0.6" max="1.8" step="0.05">
    <label for="f-yarkon">Yarkon mouth factor: <span id="fv-yarkon"></span></label>
    <input type="range" id="f-yarkon" min="0.6" max="1.8" step="0.05">
+   <label for="layout">Layout</label>
+   <select id="layout"><option value="auto">Automatic (phone or computer)</option><option value="phone">Phone</option><option value="desktop">Computer</option></select>
    <label for="units">Units</label>
    <select id="units"><option value="m">Metres</option><option value="ft">Feet</option></select>
   </div>
@@ -279,6 +325,12 @@ const store={get(k,d){try{const v=localStorage.getItem('tasurf.'+k);return v==nu
 let beach=store.get('beach2','yarkon'); if(!BEACHES[beach])beach='yarkon';
 let units=store.get('units','m');
 let wunit=store.get('wunit','kmh');
+let layout=store.get('layout','auto');
+const mq=matchMedia('(max-width: 760px), (pointer: coarse) and (max-width: 900px)');
+const isPhone=()=>layout==='phone'||(layout==='auto'&&mq.matches);
+function applyLayout(){document.documentElement.classList.toggle('phone',isPhone())}
+applyLayout();
+
 const wv=k=>wunit==='kn'?k/1.852:k, wfmt=k=>k==null||isNaN(k)?'–':Math.round(wv(k)), wlab=()=>wunit==='kn'?'kn':'km/h';
 const factor={hatzuk:store.get('f.hatzuk',BEACHES.hatzuk.def),yarkon:store.get('f.yarkon',BEACHES.yarkon.def)};
 let sel=new Set(store.get('sel2',SOURCES.map(s=>s.key)).filter(k=>SRC[k]));
@@ -455,7 +507,7 @@ function render(){
   const mx=Math.max(...dr.map(r=>r.sb||0));
   return `<button class="day" data-d="${esc(d)}" aria-pressed="${d===selDay}" style="border-top:6px solid ${RCOL[best.r]}"><h3>${esc(dayName(d))}</h3><div class="big">${range(best.sb)}</div><div class="sm">shore break at best hour · max ${fmtH(mx)}</div><div class="sm">Best ${esc(best.t.slice(11,16))}: ${fmtH(best.sb)}, ${best.st?best.st.toFixed(0)+' s':''}</div>${rtag(best.r)}</button>`;
  }).join('');
- for(const b of document.querySelectorAll('.day'))b.onclick=()=>{selDay=b.dataset.d;render();const th=document.getElementById('g-'+selDay),sc=$('gscroll');if(th&&sc.scrollTo)sc.scrollTo({left:th.offsetLeft-112,behavior:'smooth'})};
+ for(const b of document.querySelectorAll('.day'))b.onclick=()=>{selDay=b.dataset.d;render();if(isPhone())return;const th=document.getElementById('g-'+selDay),sc=$('gscroll');if(th&&sc.scrollTo)sc.scrollTo({left:th.offsetLeft-112,behavior:'smooth'})};
  // WindGuru-style grid
  const dfirst=new Set(),seen=new Set();rows.forEach((r,i)=>{const d=r.t.slice(0,10);if(!seen.has(d)){seen.add(d);dfirst.add(i)}});
  const cell=(i,inner,bg,extra='')=>`<td class="${dfirst.has(i)?'d0 ':''}${i===0?'now ':''}${bg?'c ':''}${extra}"${bg?` style="background:${bg}"`:''}>${inner}</td>`;
@@ -474,7 +526,8 @@ function render(){
   row(`Gusts (${wlab()})`,(r,i)=>cell(i,wfmt(r.wg),wcol(r.wg)))+
   row('Wind from',(r,i)=>{const w=windKind(r.wd,r.ws);return cell(i,`<span style="color:${w.c}">${arrow(r.wd)}</span>`)})+
   row('Models (wave/wind)',(r,i)=>cell(i,`${r.per.length}/${r.pw.length}`,'','sp'));
- draw(rows);
+ draw(isPhone()?rows.filter(r=>r.t.startsWith(selDay)):rows);
+ renderPhone(rows,days);
 }
 
 let chartRows=null;
@@ -487,6 +540,7 @@ function scaleKey(){
  for(const b of document.querySelectorAll('[data-u]'))b.setAttribute('aria-pressed',b.dataset.u===wunit);
 }
 function geom(box,n){
+ if(isPhone()){const L=30,R=12,W=box.clientWidth||360;return {W,L,R,x:i=>L+(W-L-R)*i/Math.max(1,n-1)}}
  const L=34,R=16,per3=34;
  const W=Math.max(box.clientWidth||800,L+R+Math.ceil(n/3)*per3);
  return {W,L,R,x:i=>L+(W-L-R)*i/Math.max(1,n-1)};
@@ -574,8 +628,20 @@ for(const k of Object.keys(BEACHES)){
 }
 $('src-all').onclick=()=>{sel=new Set(SOURCES.map(s=>s.key));store.set('sel2',[...sel]);render()};
 for(const b of document.querySelectorAll('.sources h3 button'))b.onclick=()=>{for(const s of SOURCES)if(s.kind===b.dataset.g){if(b.dataset.a==='all')sel.add(s.key);else sel.delete(s.key)}store.set('sel2',[...sel]);render()};
-let view=store.get('view','table');
-function setView(v){view=v;store.set('view',v);for(const b of document.querySelectorAll('[data-v]'))b.setAttribute('aria-pressed',b.dataset.v===v);$('sec-table').hidden=v!=='table';$('sec-graph').hidden=v!=='graph';if(v==='graph')draw()}
+function renderPhone(rows,days){
+ const k=days.indexOf(selDay);
+ const card=document.querySelector('.day[aria-pressed=true]');if(isPhone()&&card&&card.parentElement.scrollTo)card.parentElement.scrollTo({left:card.offsetLeft-card.parentElement.offsetLeft-8,behavior:'smooth'});
+ $('d-name').textContent=dayName(selDay);$('d-prev').disabled=k<=0;$('d-next').disabled=k>=days.length-1;
+ $('d-prev').onclick=()=>{selDay=days[Math.max(0,k-1)];render()};$('d-next').onclick=()=>{selDay=days[Math.min(days.length-1,k+1)];render()};
+ const u=units==='ft'?'ft':'m';
+ $('hlist').innerHTML=`<li class="hd"><span>Hour</span><span>Shore break</span><span>Swell 1 km</span><span>Wind ${wlab()}</span></li>`+rows.filter(r=>r.t.startsWith(selDay)).map(r=>{const w=windKind(r.wd,r.ws);
+  return `<li class="${r.day?'':'night'}"><span class="t">${esc(r.t.slice(11,13))}</span><span><span class="sbp" style="background:${hcol(r.sb)||'var(--card)'}">${fmtHn(r.sb)} ${u}</span><span class="rd" style="background:${RCOL[r.r]}" title="${LABELS[r.r]}"></span><small>${LABELS[r.r]}</small></span><span>${fmtHn(r.sh)} ${u} · ${r.st==null?'–':Math.round(r.st)+' s'}<small>${arrow(r.sd)} ${compass(r.sd)}</small></span><span><span style="color:${w.c};font-weight:700">${arrow(r.wd)}</span> ${wfmt(r.ws)}<small>gust ${wfmt(r.wg)} · ${esc(w.t)}</small></span></li>`}).join('');
+}
+const onMode=()=>{applyLayout();render()};
+mq.addEventListener?.('change',onMode);
+$('layout').value=layout;$('layout').onchange=()=>{layout=$('layout').value;store.set('layout',layout);onMode()};
+let view=store.get('view2','graph');
+function setView(v){view=v;store.set('view2',v);for(const b of document.querySelectorAll('[data-v]'))b.setAttribute('aria-pressed',b.dataset.v===v);$('sec-table').hidden=v!=='table';$('sec-graph').hidden=v!=='graph';if(v==='graph')draw()}
 for(const b of document.querySelectorAll('[data-v]'))b.onclick=()=>setView(b.dataset.v);
 setView(view);
 for(const b of document.querySelectorAll('[data-u]'))b.onclick=()=>{wunit=b.dataset.u;store.set('wunit',wunit);render()};
